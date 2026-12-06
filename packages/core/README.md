@@ -133,8 +133,8 @@ removed.
 | --- | --- | --- |
 | `@nestjs/resilience` 0.0.3 | `NESTJS_RESILIENCE_CHANNELS` | 9 |
 | `@nestjs/workflows` 0.0.5 | `NESTJS_WORKFLOWS_CHANNELS` | 19 |
-| `@nestjs/authentication` 0.1.5 | `NESTJS_AUTHENTICATION_CHANNELS` | 13 |
-| `@nestjs/authorization` 0.1.3 | `NESTJS_AUTHORIZATION_CHANNELS` | 1 (`denied`) |
+| `@nestjs/authentication` 1.0.0 | `NESTJS_AUTHENTICATION_CHANNELS` | 15 |
+| `@nestjs/authorization` 1.0.0 | `NESTJS_AUTHORIZATION_CHANNELS` | 1 (`denied`) |
 | `@nestjs/mail` 0.0.2 | `NESTJS_MAIL_CHANNELS` | 2 (`sent`, `failed`) |
 
 These channels are not added to the `aviary:*` registry
