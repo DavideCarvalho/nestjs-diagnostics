@@ -85,7 +85,7 @@ describe('official channel lists (pinned drift guard)', () => {
     expect(counts).toEqual({
       resilience: 9,
       workflows: 19,
-      authentication: 13,
+      authentication: 15,
       authorization: 1,
       mail: 2,
     });
