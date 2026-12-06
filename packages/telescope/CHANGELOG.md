@@ -1,5 +1,12 @@
 # @dudousxd/nestjs-diagnostics-telescope
 
+## 0.9.1
+
+### Patch Changes
+
+- Updated dependencies [[`bfb109d`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/bfb109dda1f0145ab8e15d9b71d1182f46637978)]:
+  - @dudousxd/nestjs-diagnostics@0.13.0
+
 ## 0.9.0
 
 ### Minor Changes

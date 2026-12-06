@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-diagnostics
 
+## 0.13.0
+
+### Minor Changes
+
+- [#93](https://github.com/DavideCarvalho/nestjs-diagnostics/pull/93) [`bfb109d`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/bfb109dda1f0145ab8e15d9b71d1182f46637978) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Track the `@nestjs/authentication` and `@nestjs/authorization` 1.0.0 releases: `NESTJS_AUTHENTICATION_CHANNELS` (and `subscribeOfficial('authentication', ...)`) now include the two new event types `passkey-refused` and `handoff-refused`, and `OFFICIAL_PACKAGE_VERSIONS` records `1.0.0` for both packages. The `nestjs:authorization:denied` channel is unchanged.
+
 ## 0.12.0
 
 ### Minor Changes
