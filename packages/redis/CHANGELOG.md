@@ -1,5 +1,16 @@
 # @dudousxd/nestjs-diagnostics-redis
 
+## 1.0.0
+
+### Major Changes
+
+- [#104](https://github.com/DavideCarvalho/nestjs-diagnostics/pull/104) [`b85901e`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/b85901ec9d47faee94b0f2825a10851c2710e5f9) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Refresh dependencies to their latest versions and promote every package still at 0.x to 1.0.0.
+
+### Patch Changes
+
+- Updated dependencies [[`b85901e`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/b85901ec9d47faee94b0f2825a10851c2710e5f9)]:
+  - @dudousxd/nestjs-diagnostics@1.0.0
+
 ## 0.4.3
 
 ### Patch Changes
