@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DiagnosticEvent, emit, publishRelayed, resetRegistry, trace } from '../src/index.js';
-import { getChannel } from '../src/index.js';
+import {
+  type DiagnosticEvent,
+  emit,
+  getChannel,
+  publishRelayed,
+  resetRegistry,
+  trace,
+} from '../src/index.js';
 import {
   DiagnosticsExplorer,
   DiagnosticsModule,

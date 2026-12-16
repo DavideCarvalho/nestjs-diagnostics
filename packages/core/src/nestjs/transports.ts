@@ -1,6 +1,6 @@
 import type { LoggerService } from '@nestjs/common';
 import type { ModuleRef } from '@nestjs/core';
-import { type ChannelRef, type RedisLike, createDiagnosticsRedisRelay } from '../redis-relay.js';
+import { type ChannelRef, createDiagnosticsRedisRelay, type RedisLike } from '../redis-relay.js';
 import type {
   DurableDiagnosticsDeliveryModule,
   DurableTransportConfig,

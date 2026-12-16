@@ -9,11 +9,11 @@ import {
 import { collectWatcherEntries } from '@dudousxd/nestjs-telescope-testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  buildDiagnosticEntry,
+  buildDiagnosticSpanEntry,
   type DiagnosticEntryContent,
   type DiagnosticSpanEntryContent,
   DiagnosticWatcher,
-  buildDiagnosticEntry,
-  buildDiagnosticSpanEntry,
   isDiagnosticEvent,
   isSpanEvent,
 } from '../src/diagnostic.watcher.js';
@@ -66,7 +66,7 @@ describe('DiagnosticWatcher', () => {
     emit('audit', 'login', { userId: 7 });
 
     const input = recorded[0];
-    expect((input?.content as DiagnosticEntryContent).traceId).toBe('trace-xyz');
+    expect((input!.content as DiagnosticEntryContent).traceId).toBe('trace-xyz');
     expect(input?.tags).toContain('trace:trace-xyz');
   });
 
@@ -93,7 +93,7 @@ describe('DiagnosticWatcher', () => {
     emit('cache', 'evicted', { key: 'b' });
 
     expect(recorded).toHaveLength(1);
-    expect((recorded[0]?.content as DiagnosticEntryContent).payload).toEqual({ key: 'b' });
+    expect((recorded[0]!.content as DiagnosticEntryContent).payload).toEqual({ key: 'b' });
   });
 
   it('records the envelope schema version (v) when present', async () => {
@@ -103,7 +103,7 @@ describe('DiagnosticWatcher', () => {
 
     emit('billing', 'invoice-paid', { ok: true });
 
-    const content = recorded[0]?.content as DiagnosticEntryContent;
+    const content = recorded[0]!.content as DiagnosticEntryContent;
     expect(content.v).toBe(1);
   });
 
@@ -124,7 +124,7 @@ describe('DiagnosticWatcher', () => {
     });
 
     expect(recorded).toHaveLength(1);
-    const content = recorded[0]?.content as DiagnosticEntryContent;
+    const content = recorded[0]!.content as DiagnosticEntryContent;
     expect(content.lib).toBe('legacy');
     expect(content.v).toBeNull();
   });
@@ -173,15 +173,15 @@ describe('DiagnosticWatcher', () => {
     emit('durable', 'run.failed', { runId: 'r2' });
 
     expect(recorded).toHaveLength(2);
-    expect(recorded[0]?.tags).toEqual([
+    expect(recorded[0]!.tags).toEqual([
       'lib:durable',
       'event:run.failed',
       'trace:t-1',
       'app:tenant-a',
     ]);
-    expect((recorded[0]?.content as DiagnosticEntryContent).app).toBe('tenant-a');
-    expect(recorded[1]?.tags).toEqual(['lib:durable', 'event:run.failed']);
-    expect('app' in (recorded[1]?.content as object)).toBe(false);
+    expect((recorded[0]!.content as DiagnosticEntryContent).app).toBe('tenant-a');
+    expect(recorded[1]!.tags).toEqual(['lib:durable', 'event:run.failed']);
+    expect('app' in (recorded[1]!.content as object)).toBe(false);
   });
 
   it('buildDiagnosticEntry passes durationMs from envelope to RecordInput', () => {
@@ -376,7 +376,7 @@ describe('DiagnosticWatcher', () => {
       // The premature `end` (sync-portion-complete, no `result` key) must NOT
       // also produce an entry — only the real `asyncEnd` terminal does.
       expect(recorded).toHaveLength(1);
-      const content = recorded[0]?.content as DiagnosticSpanEntryContent;
+      const content = recorded[0]!.content as DiagnosticSpanEntryContent;
       expect(content.phase).toBe('asyncEnd');
       expect(content.result).toBe('ok');
       expect(recorded[0]?.traceId).toBe('trace-async-1');
@@ -400,7 +400,7 @@ describe('DiagnosticWatcher', () => {
       ).toThrow('boom');
 
       expect(recorded).toHaveLength(1);
-      const content = recorded[0]?.content as DiagnosticSpanEntryContent;
+      const content = recorded[0]!.content as DiagnosticSpanEntryContent;
       expect(content.phase).toBe('error');
       expect(content.error).toBeInstanceOf(Error);
       expect((content.error as Error).message).toBe('boom');
@@ -417,7 +417,7 @@ describe('DiagnosticWatcher', () => {
       ).rejects.toThrow('async boom');
 
       expect(recorded).toHaveLength(1);
-      const content = recorded[0]?.content as DiagnosticSpanEntryContent;
+      const content = recorded[0]!.content as DiagnosticSpanEntryContent;
       expect(content.phase).toBe('error');
       expect((content.error as Error).message).toBe('async boom');
     });

@@ -1,8 +1,3 @@
-export { default } from './diagnostics-telescope.extension.js';
-export {
-  type DiagnosticsTelescopeOptions,
-  nestjsDiagnosticsTelescope,
-} from './diagnostics-telescope.extension.js';
 export {
   buildDiagnosticEntry,
   buildDiagnosticSpanEntry,
@@ -15,3 +10,8 @@ export {
   isDiagnosticEvent,
   isSpanEvent,
 } from './diagnostic.watcher.js';
+export {
+  type DiagnosticsTelescopeOptions,
+  default,
+  nestjsDiagnosticsTelescope,
+} from './diagnostics-telescope.extension.js';

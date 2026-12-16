@@ -1,36 +1,4 @@
-export {
-  type DiagnosticEventOf,
-  type ListenerEventMatcher,
-  type ListenerMethodDecorator,
-  ON_DIAGNOSTIC_META,
-  OnDiagnostic,
-  type OnDiagnosticMeta,
-} from './on-diagnostic.decorator.js';
-export { DiagnosticsModule } from './diagnostics.module.js';
-export {
-  DIAGNOSTICS_OPTIONS,
-  type DiagnosticsModuleAsyncOptions,
-  type DiagnosticsModuleOptions,
-} from './diagnostics.options.js';
-export {
-  DiagnosticsExplorer,
-  type RegisteredListener,
-  UnknownDiagnosticListenerError,
-} from './diagnostics.explorer.js';
-export {
-  DEV_TOOLS_SLOT,
-  type DevToolCall,
-  type DevToolInputProperty,
-  type DevToolInputSchema,
-  type DevToolsRegistration,
-  DiagnosticsDevTools,
-  type DiagnosticsDevTool,
-  type DiagnosticsDevToolsDeps,
-  diagnosticsDevTools,
-  registerDiagnosticsDevTools,
-} from './dev-tools.js';
-export { DiagnosticsRecentEvents, resolveRecentSize } from './recent-events.service.js';
-export type { DiagnosticsRole } from './role.js';
+export { InjectCapability } from '../inject-capability.js';
 export type {
   DeliveredEvent,
   DeliveryTransportContext,
@@ -41,6 +9,39 @@ export type {
   ListenerInvoker,
 } from './delivery.js';
 export {
+  DEV_TOOLS_SLOT,
+  type DevToolCall,
+  type DevToolInputProperty,
+  type DevToolInputSchema,
+  type DevToolsRegistration,
+  type DiagnosticsDevTool,
+  DiagnosticsDevTools,
+  type DiagnosticsDevToolsDeps,
+  diagnosticsDevTools,
+  registerDiagnosticsDevTools,
+} from './dev-tools.js';
+export {
+  DiagnosticsExplorer,
+  type RegisteredListener,
+  UnknownDiagnosticListenerError,
+} from './diagnostics.explorer.js';
+export { DiagnosticsModule } from './diagnostics.module.js';
+export {
+  DIAGNOSTICS_OPTIONS,
+  type DiagnosticsModuleAsyncOptions,
+  type DiagnosticsModuleOptions,
+} from './diagnostics.options.js';
+export {
+  type DiagnosticEventOf,
+  type ListenerEventMatcher,
+  type ListenerMethodDecorator,
+  ON_DIAGNOSTIC_META,
+  OnDiagnostic,
+  type OnDiagnosticMeta,
+} from './on-diagnostic.decorator.js';
+export { DiagnosticsRecentEvents, resolveRecentSize } from './recent-events.service.js';
+export type { DiagnosticsRole } from './role.js';
+export {
   type QueueTransportConfig,
   type RedisTransportConfig,
   type TransportContext,
@@ -50,4 +51,3 @@ export {
   transportKind,
   transports,
 } from './transports.js';
-export { InjectCapability } from '../inject-capability.js';

@@ -1,8 +1,8 @@
 import diagnostics_channel from 'node:diagnostics_channel';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  type DiagnosticEvent,
   channelName,
+  type DiagnosticEvent,
   emit,
   getChannel,
   recentEvents,

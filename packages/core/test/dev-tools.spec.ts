@@ -4,9 +4,9 @@ import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   type DiagnosticEvent,
-  NESTJS_RESILIENCE_CHANNELS,
   emit,
   getChannel,
+  NESTJS_RESILIENCE_CHANNELS,
   resetRegistry,
   stopRecentEvents,
   trace,

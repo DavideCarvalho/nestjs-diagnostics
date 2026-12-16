@@ -24,12 +24,8 @@ export type DiagnosticEventOf<TLib extends string, TEvent extends string> = Diag
  */
 // biome-ignore lint/suspicious/noExplicitAny: an untyped channel accepts any handler parameter
 type AnyEvent = DiagnosticEvent<any>;
-type ListenerEventOf<TLib extends string, TEvent extends string> = unknown extends PayloadOf<
-  TLib,
-  TEvent
->
-  ? AnyEvent
-  : DiagnosticEventOf<TLib, TEvent>;
+type ListenerEventOf<TLib extends string, TEvent extends string> =
+  unknown extends PayloadOf<TLib, TEvent> ? AnyEvent : DiagnosticEventOf<TLib, TEvent>;
 
 type ListenerMethod<TEvent> = (event: TEvent) => unknown;
 

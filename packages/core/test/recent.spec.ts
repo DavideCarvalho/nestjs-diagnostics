@@ -2,12 +2,12 @@ import diagnostics_channel from 'node:diagnostics_channel';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  NESTJS_RESILIENCE_CHANNELS,
-  RECENT_PAYLOAD_BYTES,
-  RecentEventsBuffer,
   boundPayload,
   emit,
   getChannel,
+  NESTJS_RESILIENCE_CHANNELS,
+  RECENT_PAYLOAD_BYTES,
+  RecentEventsBuffer,
   recentEvents,
   recentEventsBuffer,
   resetRegistry,

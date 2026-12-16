@@ -2,11 +2,11 @@ import diagnostics_channel, { type Channel } from 'node:diagnostics_channel';
 import {
   CHANNEL_PREFIX,
   type DiagnosticEvent,
-  type SpanEvent,
-  type SpanPhase,
   isDiagnosticClaimed,
   onChannelRegistered,
   registeredChannels,
+  type SpanEvent,
+  type SpanPhase,
   traceChannelNames,
 } from '@dudousxd/nestjs-diagnostics';
 import type { RecordInput, Watcher, WatcherContext } from '@dudousxd/nestjs-telescope';
