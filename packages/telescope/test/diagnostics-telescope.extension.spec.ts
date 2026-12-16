@@ -8,8 +8,8 @@ import {
   type Entry,
   type ExtensionContext,
   InMemoryStorageProvider,
-  TELESCOPE_STORAGE,
   resolveConfig,
+  TELESCOPE_STORAGE,
 } from '@dudousxd/nestjs-telescope';
 import { collectWatcherEntries } from '@dudousxd/nestjs-telescope-testing';
 import { describe, expect, it } from 'vitest';

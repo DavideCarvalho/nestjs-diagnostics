@@ -1,5 +1,5 @@
 import diagnostics_channel from 'node:diagnostics_channel';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -45,19 +45,19 @@ function quoted(source: string, pattern: RegExp): string[] {
 const extract: Record<OfficialLib, () => string[]> = {
   resilience: () => {
     const src = read('resilience', 'events/resilience.channels.js');
-    expect(src).toContain('channel(`nestjs:resilience:${type}`)');
+    expect(src).toMatch(/channel\(`nestjs:resilience:\$\{type\}`\)/);
     const types = /const TYPES = \[([\s\S]*?)\]/.exec(src)?.[1] ?? '';
     return quoted(types, /'([^']+)'/g);
   },
   workflows: () => {
-    expect(read('workflows', 'events/workflows.channels.js')).toContain(
-      'channel(`nestjs:workflows:${type}`)',
+    expect(read('workflows', 'events/workflows.channels.js')).toMatch(
+      /channel\(`nestjs:workflows:\$\{type\}`\)/,
     );
     return quoted(read('workflows', 'events/workflow-events.interface.d.ts'), /type: '([^']+)';/g);
   },
   authentication: () => {
-    expect(read('authentication', 'events/authentication.channels.js')).toContain(
-      'channel(`nestjs:authentication:${type}`)',
+    expect(read('authentication', 'events/authentication.channels.js')).toMatch(
+      /channel\(`nestjs:authentication:\$\{type\}`\)/,
     );
     const dir = join(packageRoot('authentication'), 'dist', 'events');
     return readdirSync(dir)
@@ -196,9 +196,7 @@ describe('subscribeOfficial', () => {
   });
 
   it('receives events from the real @nestjs/resilience publisher', async () => {
-    const { RetryPolicy } = (await import('@nestjs/resilience')) as typeof import(
-      '@nestjs/resilience',
-    );
+    const { RetryPolicy } = await import('@nestjs/resilience');
     const retries: OfficialDiagnosticEvent[] = [];
     const off = subscribeOfficial('resilience', ['retry'], (e) => retries.push(e));
     let calls = 0;
@@ -211,7 +209,7 @@ describe('subscribeOfficial', () => {
     off();
     expect(retries.length).toBeGreaterThanOrEqual(1);
     expect(retries[0]).toMatchObject({ lib: 'resilience', event: 'retry', source: 'nestjs' });
-    expect((retries[0]?.payload as { type?: string }).type).toBe('retry');
+    expect((retries[0]!.payload as { type?: string }).type).toBe('retry');
     expect(NESTJS_RESILIENCE_CHANNELS.retry).toBe('nestjs:resilience:retry');
   });
 });

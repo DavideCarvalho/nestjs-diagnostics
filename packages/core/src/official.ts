@@ -104,11 +104,11 @@ export const OFFICIAL_CHANNELS = Object.freeze({
 
 /** The official package version each list above was verified against. */
 export const OFFICIAL_PACKAGE_VERSIONS = Object.freeze({
-  resilience: '0.0.3',
-  workflows: '0.0.5',
+  resilience: '1.0.0',
+  workflows: '1.0.0',
   authentication: '1.0.0',
   authorization: '1.0.0',
-  mail: '0.0.2',
+  mail: '1.0.0',
 } satisfies Record<OfficialLib, string>);
 
 /** A first-party lib whose channels are listed here. */

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { emit, resetRegistry } from '../src/index.js';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagnosticEvent } from '../src/index.js';
+import { emit, resetRegistry } from '../src/index.js';
 import { DiagnosticsModule } from '../src/nestjs/diagnostics.module.js';
 import { OnDiagnostic } from '../src/nestjs/on-diagnostic.decorator.js';
 

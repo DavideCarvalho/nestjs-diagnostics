@@ -33,7 +33,12 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist/", "README.md", "CHANGELOG.md", "skills"],
+  "files": [
+    "dist/",
+    "README.md",
+    "CHANGELOG.md",
+    "skills"
+  ],
   "//sideEffects": "Safe to be false: this package has NO module-level side effects. The watcher subscribes to diagnostics channels only inside register() at runtime, never at import time, and the rest are pure declarations/exports. Enables tree-shaking for consumers.",
   "sideEffects": false,
   "scripts": {
@@ -46,14 +51,14 @@
     "@dudousxd/nestjs-diagnostics": "workspace:^"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-telescope": "^1.17.0 || ^2.0.0 || ^3.0.0 || ^4.0.0"
+    "@dudousxd/nestjs-telescope": "^1.17.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-telescope": "3.3.0",
-    "@dudousxd/nestjs-telescope-testing": "1.13.0",
-    "@types/node": "24.19.2",
-    "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "@dudousxd/nestjs-telescope": "5.16.1",
+    "@dudousxd/nestjs-telescope-testing": "3.2.0",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"

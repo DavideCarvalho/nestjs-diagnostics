@@ -7,7 +7,7 @@ import {
   type OnApplicationShutdown,
   type Provider,
 } from '@nestjs/common';
-import { type DiagnosticsRedisRelayOptions, createDiagnosticsRedisRelay } from './relay.js';
+import { createDiagnosticsRedisRelay, type DiagnosticsRedisRelayOptions } from './relay.js';
 
 export interface DiagnosticsRedisModuleOptions extends DiagnosticsRedisRelayOptions {}
 
