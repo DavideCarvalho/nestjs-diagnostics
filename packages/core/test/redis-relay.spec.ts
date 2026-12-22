@@ -362,6 +362,33 @@ describe('createDiagnosticsRedisRelay', () => {
       }
     });
 
+    it('warns about a rejected subscribe and swallows a rejected unsubscribe', async () => {
+      const down = () => Promise.reject(new Error('down'));
+      const sub = new FakeRedis(new FakeHub());
+      sub.subscribe = down as never;
+      sub.unsubscribe = down as never;
+      const warn = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        const stop = createDiagnosticsRedisRelay({
+          pub: new FakeRedis(new FakeHub()),
+          sub,
+          libs: ['resilience'],
+        });
+        await nextTurn();
+        stop();
+        await nextTurn();
+        await nextTurn();
+        expect(unhandled).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledOnce();
+        expect(warn.mock.calls[0]?.[0]).toContain('down');
+      } finally {
+        process.off('unhandledRejection', unhandled);
+        warn.mockRestore();
+      }
+    });
+
     it('swallows a throwing publisher', async () => {
       const hub = new FakeHub();
       const throwing = new FakeRedis(hub);

@@ -205,7 +205,15 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
     }
   };
 
-  sub?.subscribe(redisChannel);
+  // Not swallowed in silence: a relay that could not subscribe receives nothing from other nodes.
+  const subscribing = sub?.subscribe(redisChannel);
+  if (subscribing instanceof Promise) {
+    subscribing.catch((error: unknown) => {
+      process.emitWarning(
+        `nestjs-diagnostics: the Redis relay could not subscribe to "${redisChannel}" and will not receive events: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
   sub?.on('message', onMessage);
 
   return () => {
@@ -217,6 +225,6 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
     subscribed.clear();
     offRegistered?.();
     sub?.removeListener('message', onMessage);
-    sub?.unsubscribe(redisChannel);
+    ignoreRejection(sub?.unsubscribe(redisChannel));
   };
 }
