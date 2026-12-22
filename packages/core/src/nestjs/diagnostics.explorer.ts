@@ -56,11 +56,12 @@ function isPointEvent(msg: unknown): msg is DiagnosticEvent {
   return env.phase === undefined || env.spanId === undefined;
 }
 
-function libOf(name: string): string | undefined {
+/** Split `aviary:<lib>:<event>` on the first colon after the prefix. */
+function parseName(name: string): { lib: string; event: string } | undefined {
   if (!name.startsWith(`${CHANNEL_PREFIX}:`)) return undefined;
   const rest = name.slice(CHANNEL_PREFIX.length + 1);
   const idx = rest.indexOf(':');
-  return idx > 0 ? rest.slice(0, idx) : undefined;
+  return idx > 0 ? { lib: rest.slice(0, idx), event: rest.slice(idx + 1) } : undefined;
 }
 
 /**
@@ -71,7 +72,7 @@ function libOf(name: string): string | undefined {
 export class DiagnosticsExplorer implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger('DiagnosticsExplorer');
   private readonly listeners = new Map<string, RegisteredListener>();
-  private readonly matchCache = new Map<string, RegisteredListener[]>();
+  private readonly matchCache = new Map<string, Map<string, RegisteredListener[]>>();
   private readonly subscribed = new Set<string>();
   private readonly wildcardLibs = new Set<string>();
   private readonly pending: ListenerDelivery[] = [];
@@ -184,13 +185,17 @@ export class DiagnosticsExplorer implements OnApplicationBootstrap, OnApplicatio
 
   /** The listeners that receive an event on `aviary:<lib>:<event>`. */
   private listenersFor(lib: string, event: string): RegisteredListener[] {
-    const key = `${lib}\0${event}`;
-    let hit = this.matchCache.get(key);
+    let byEvent = this.matchCache.get(lib);
+    if (byEvent === undefined) {
+      byEvent = new Map();
+      this.matchCache.set(lib, byEvent);
+    }
+    let hit = byEvent.get(event);
     if (hit === undefined) {
       hit = this.registeredListeners().filter((l) =>
         l.matchers.some((m) => matches(m, lib, event)),
       );
-      this.matchCache.set(key, hit);
+      byEvent.set(event, hit);
     }
     return hit;
   }
@@ -202,16 +207,21 @@ export class DiagnosticsExplorer implements OnApplicationBootstrap, OnApplicatio
           this.subscribe(channelName(meta.lib, meta.event));
         } else if (!this.wildcardLibs.has(meta.lib)) {
           this.wildcardLibs.add(meta.lib);
-          for (const name of registeredChannels()) {
-            if (libOf(name) === meta.lib) this.subscribe(name);
-          }
+          for (const name of registeredChannels()) this.subscribeWildcard(name);
         }
       }
     }
-    this.offChannelRegistered = onChannelRegistered((name) => {
-      const lib = libOf(name);
-      if (lib !== undefined && this.wildcardLibs.has(lib)) this.subscribe(name);
-    });
+    this.offChannelRegistered = onChannelRegistered((name) => this.subscribeWildcard(name));
+  }
+
+  /**
+   * Subscribe to channel `name` when a listener of its whole lib (or of a pattern) receives it. A
+   * channel no pattern matches is left alone, so emitting on it stays free.
+   */
+  private subscribeWildcard(name: string): void {
+    const parsed = parseName(name);
+    if (parsed === undefined || !this.wildcardLibs.has(parsed.lib)) return;
+    if (this.listenersFor(parsed.lib, parsed.event).length > 0) this.subscribe(name);
   }
 
   private subscribe(name: string): void {

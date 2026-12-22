@@ -153,11 +153,11 @@ export function emit<TLib extends LibOf, TEvent extends EventOf<TLib>>(
       event,
       traceId,
       payload,
-      // Only set the key when a duration was provided — omitting it keeps the
-      // envelope shape monomorphic (no undefined-valued key on common events).
-      ...(opts?.durationMs !== undefined && { durationMs: opts.durationMs }),
-      ...(app !== undefined && { app }),
     };
+    // Only set the key when a duration was provided — omitting it keeps the
+    // envelope shape monomorphic (no undefined-valued key on common events).
+    if (opts?.durationMs !== undefined) envelope.durationMs = opts.durationMs;
+    if (app !== undefined) envelope.app = app;
     channel.publish(envelope);
   } catch {
     // Observability must never break the emitting code path.

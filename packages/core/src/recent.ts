@@ -115,6 +115,8 @@ export function boundPayload(payload: unknown): unknown {
     return '[unserializable]';
   }
   if (json === undefined) return undefined;
+  // A UTF-16 unit is at most 3 bytes of UTF-8: a short string fits without being measured.
+  if (json.length * 3 <= RECENT_PAYLOAD_BYTES) return safe;
   const bytes = Buffer.byteLength(json);
   if (bytes <= RECENT_PAYLOAD_BYTES) return safe;
   return {

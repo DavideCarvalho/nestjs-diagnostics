@@ -1,6 +1,6 @@
 ---
 name: telescope-watcher
-description: Record every @dudousxd/nestjs-diagnostics event in the Telescope dashboard with @dudousxd/nestjs-diagnostics-telescope. nestjsDiagnosticsTelescope({ topEventsLimit, recentLimit }) is one generic extension passed to TelescopeModule.forRoot({ extensions }); a single DiagnosticWatcher subscribes to every aviary:<lib>:<event> channel (current and future) and writes one diagnostic entry per publish, with payload as content, traceId, and tags lib:<lib> / event:<event>. Adds a Diagnostics dashboard (diagnostics.topEvents, diagnostics.recentEvents). No per-library watcher needed.
+description: Record every @dudousxd/nestjs-diagnostics event in the Telescope dashboard with @dudousxd/nestjs-diagnostics-telescope. nestjsDiagnosticsTelescope({ topEventsLimit, recentLimit }) is one generic extension passed to TelescopeModule.forRoot({ extensions }); a single DiagnosticWatcher subscribes to every non-excluded aviary:<lib>:<event> channel (current and future) and writes one diagnostic entry per publish, with payload as content, traceId, and tags lib:<lib> / event:<event>. Adds a Diagnostics dashboard (diagnostics.topEvents, diagnostics.recentEvents). No per-library watcher needed.
 license: MIT
 metadata:
   type: core
@@ -63,10 +63,12 @@ Source: `packages/telescope/src/diagnostics-telescope.extension.ts`,
 ### 1. One generic watcher auto-subscribes to current + future channels
 
 `node:diagnostics_channel` has no wildcard, so on `register` the
-`DiagnosticWatcher` subscribes to every channel already in the diagnostics
-registry (`registeredChannels()`) and registers an `onChannelRegistered` callback
-so any channel that appears later (a library's first `emit('newlib', …)`) is
-subscribed automatically. Subscribing also flips each producer's
+`DiagnosticWatcher` subscribes to every non-excluded channel already in the
+diagnostics registry (`registeredChannels()`) and registers an
+`onChannelRegistered` callback so any non-excluded channel that appears later (a
+library's first `emit('newlib', …)`) is subscribed automatically. Channels whose
+`lib:event` key is listed in `exclude` are left unsubscribed, so emitting them
+stays free. Subscribing also flips each watched producer's
 `channel.hasSubscribers` to `true`, which is what makes `emit()` start publishing.
 
 Source: `packages/telescope/src/diagnostic.watcher.ts` (`DiagnosticWatcher.register`).
@@ -126,12 +128,13 @@ extensions: [nestjsDiagnosticsTelescope(), myBillingDiagnosticsWatcher()];
 ```
 
 ```ts
-// Correct — the single generic watcher already covers every aviary channel.
+// Correct — the single generic watcher already covers every non-excluded aviary channel.
 extensions: [nestjsDiagnosticsTelescope()];
 ```
 
 One `DiagnosticWatcher` subscribes to all current and future `aviary:<lib>:<event>`
-channels, so every library's events are recorded without a per-library watcher.
+channels not listed in `exclude`, so every library's events are recorded without a
+per-library watcher.
 Source: `packages/telescope/src/diagnostics-telescope.extension.ts` (`watchers()` returns one `DiagnosticWatcher`).
 
 ### Expecting entries when no producer ever emits

@@ -190,39 +190,52 @@ export function trace<TLib extends LibOf, TEvent extends EventOf<TLib>, R>(
   const traceId = opts?.traceId ?? resolveTraceId();
   const startedAt = performance.now();
 
-  publishPhase(channels.start, 'start', lib, event, spanId, traceId, { payload });
+  // Each phase is gated here too, so an unheard one costs no clock read or object.
+  if (channels.start.hasSubscribers) {
+    publishPhase(channels.start, 'start', lib, event, spanId, traceId, { payload });
+  }
 
   let result: R;
   try {
     result = fn();
   } catch (error) {
-    publishPhase(channels.error, 'error', lib, event, spanId, traceId, {
-      error,
-      durationMs: performance.now() - startedAt,
-    });
+    if (channels.error.hasSubscribers) {
+      publishPhase(channels.error, 'error', lib, event, spanId, traceId, {
+        error,
+        durationMs: performance.now() - startedAt,
+      });
+    }
     throw error;
   }
 
   if (isPromiseLike(result)) {
     // Async op: end marks the synchronous portion completing; asyncStart marks
     // the continuation; asyncEnd carries the settled result/error + duration.
-    publishPhase(channels.end, 'end', lib, event, spanId, traceId, {
-      durationMs: performance.now() - startedAt,
-    });
-    publishPhase(channels.asyncStart, 'asyncStart', lib, event, spanId, traceId, {});
+    if (channels.end.hasSubscribers) {
+      publishPhase(channels.end, 'end', lib, event, spanId, traceId, {
+        durationMs: performance.now() - startedAt,
+      });
+    }
+    if (channels.asyncStart.hasSubscribers) {
+      publishPhase(channels.asyncStart, 'asyncStart', lib, event, spanId, traceId, {});
+    }
     const settled = Promise.resolve(result).then(
       (value) => {
-        publishPhase(channels.asyncEnd, 'asyncEnd', lib, event, spanId, traceId, {
-          result: value,
-          durationMs: performance.now() - startedAt,
-        });
+        if (channels.asyncEnd.hasSubscribers) {
+          publishPhase(channels.asyncEnd, 'asyncEnd', lib, event, spanId, traceId, {
+            result: value,
+            durationMs: performance.now() - startedAt,
+          });
+        }
         return value;
       },
       (error) => {
-        publishPhase(channels.error, 'error', lib, event, spanId, traceId, {
-          error,
-          durationMs: performance.now() - startedAt,
-        });
+        if (channels.error.hasSubscribers) {
+          publishPhase(channels.error, 'error', lib, event, spanId, traceId, {
+            error,
+            durationMs: performance.now() - startedAt,
+          });
+        }
         throw error;
       },
     );
@@ -230,10 +243,12 @@ export function trace<TLib extends LibOf, TEvent extends EventOf<TLib>, R>(
   }
 
   // Sync success.
-  publishPhase(channels.end, 'end', lib, event, spanId, traceId, {
-    result,
-    durationMs: performance.now() - startedAt,
-  });
+  if (channels.end.hasSubscribers) {
+    publishPhase(channels.end, 'end', lib, event, spanId, traceId, {
+      result,
+      durationMs: performance.now() - startedAt,
+    });
+  }
   return result;
 }
 
