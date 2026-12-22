@@ -53,6 +53,11 @@ export interface DiagnosticsRedisRelayOptions {
 
 const DEFAULT_REDIS_CHANNEL = 'aviary:diagnostics:relay';
 
+/** ioredis rejects when the connection is down: that must not become an unhandled rejection. */
+function ignoreRejection(sent: unknown): void {
+  if (sent instanceof Promise) sent.catch(() => {});
+}
+
 /** Strip the `aviary:` prefix and split on the FIRST colon — the event segment may contain dots
  *  (e.g. `durable:run.failed`), but the lib/event boundary is the first colon after the prefix. */
 function parseChannelName(name: string): ChannelRef | null {
@@ -102,7 +107,7 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
 
   const publishOne = (message: string): void => {
     try {
-      pub.publish(redisChannel, message);
+      ignoreRejection(pub.publish(redisChannel, message));
     } catch {
       // a failing publish drops only its own event
     }
@@ -126,7 +131,7 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
       try {
         const pipeline = pub.pipeline();
         for (const message of messages) pipeline.publish(redisChannel, message);
-        pipeline.exec();
+        ignoreRejection(pipeline.exec());
       } catch {
         // never throw out of the flush
       }

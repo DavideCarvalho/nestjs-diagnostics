@@ -338,6 +338,30 @@ describe('createDiagnosticsRedisRelay', () => {
       expect(seen.map((m) => (m.env.payload as { n: number }).n)).toEqual([1, 3]);
     });
 
+    it.each([1, 2])('swallows a rejected publish of %i event(s) in one turn', async (count) => {
+      const down = () => Promise.reject(new Error('down'));
+      const rejecting = new FakeRedis(new FakeHub());
+      rejecting.publish = down as never;
+      rejecting.pipeline = (() => ({ publish: () => {}, exec: down })) as never;
+      teardowns.push(
+        createDiagnosticsRedisRelay({
+          pub: rejecting,
+          sub: new FakeRedis(new FakeHub()),
+          libs: ['resilience'],
+        }),
+      );
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        for (let n = 0; n < count; n++) emit('resilience', 'circuit-opened', { n });
+        await nextTurn();
+        await nextTurn();
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    });
+
     it('swallows a throwing publisher', async () => {
       const hub = new FakeHub();
       const throwing = new FakeRedis(hub);
