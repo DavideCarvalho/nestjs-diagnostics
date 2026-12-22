@@ -1,5 +1,13 @@
 # @dudousxd/nestjs-diagnostics-telescope
 
+## 1.0.1
+
+### Patch Changes
+
+- [#117](https://github.com/DavideCarvalho/nestjs-diagnostics/pull/117) [`03b43c7`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/03b43c7651efc43ea09d697673f4f44ffebb3b4d) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Events nobody handles cost nothing again. An `@OnDiagnostic` listener with a RegExp now subscribes only to the channels it matches, instead of every channel of its lib, and the Telescope watcher no longer subscribes to events listed in `exclude`, so `emit()` skips the envelope for both. The Redis relay drops its own echoes without parsing them, and `trace()` does no work for phases nobody listens to.
+- Updated dependencies [[`03b43c7`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/03b43c7651efc43ea09d697673f4f44ffebb3b4d), [`03b43c7`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/03b43c7651efc43ea09d697673f4f44ffebb3b4d)]:
+  - @dudousxd/nestjs-diagnostics@1.0.1
+
 ## 1.0.0
 
 ### Major Changes
