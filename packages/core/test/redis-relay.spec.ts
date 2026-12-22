@@ -14,7 +14,10 @@ function hubCapture(hub: FakeHub) {
   const seen: Array<{ node: string; env: DiagnosticEvent }> = [];
   const spy = new FakeRedis(hub);
   spy.subscribe(RELAY_CHANNEL);
-  spy.on('message', (_ch, raw) => seen.push(JSON.parse(raw)));
+  spy.on('message', (_ch, raw) => {
+    const { node, env, envs = [env] } = JSON.parse(raw);
+    for (const each of envs) seen.push({ node, env: each });
+  });
   return seen;
 }
 
@@ -73,6 +76,20 @@ describe('createDiagnosticsRedisRelay', () => {
 
     expect(local).toHaveBeenCalledTimes(1);
     expect((local.mock.calls[0]![0] as DiagnosticEvent).payload).toEqual({ key: 'x' });
+  });
+
+  it('re-emits every event of a batch in order, skipping malformed ones', () => {
+    const hub = new FakeHub();
+    const sub = new FakeRedis(hub);
+    teardowns.push(createDiagnosticsRedisRelay({ pub: new FakeRedis(hub), sub, channels: [] }));
+    const seen: unknown[] = [];
+    getChannel('resilience', 'x').subscribe((m) => seen.push((m as DiagnosticEvent).payload));
+    const env = (payload: unknown) => ({ ts: 1, lib: 'resilience', event: 'x', payload });
+
+    const envs = [env(1), null, { lib: 'resilience' }, 'nope', env(2)];
+    new FakeRedis(hub).publish(RELAY_CHANNEL, JSON.stringify({ node: 'B', envs }));
+    new FakeRedis(hub).publish(RELAY_CHANNEL, 'null');
+    expect(seen).toEqual([1, 2]);
   });
 
   it('suppresses its own echo (node === nodeId)', () => {
@@ -230,7 +247,6 @@ describe('createDiagnosticsRedisRelay', () => {
         emit('resilience', 'circuit-opened', { key: 'p' });
         expect(stringify).not.toHaveBeenCalled();
         expect(relayPub.publishCount).toBe(0);
-        expect(relayPub.pipelineExecCount).toBe(0);
 
         await nextTurn();
         expect(stringify).toHaveBeenCalledTimes(1);
@@ -240,7 +256,7 @@ describe('createDiagnosticsRedisRelay', () => {
       }
     });
 
-    it('sends N events emitted in one turn as a single pipeline, in emit order', async () => {
+    it('sends N events emitted in one turn as one Redis message, in emit order', async () => {
       const hub = new FakeHub();
       const seen = hubCapture(hub);
       const relayPub = new FakeRedis(hub);
@@ -258,44 +274,12 @@ describe('createDiagnosticsRedisRelay', () => {
       }
       await nextTurn();
 
-      expect(relayPub.pipelineExecCount).toBe(1);
-      expect(relayPub.publishCount).toBe(0);
-      // one Redis message per event, unchanged wire format
+      expect(relayPub.publishCount).toBe(1);
       expect(seen.map((m) => (m.env.payload as { i: number }).i)).toEqual(
         Array.from({ length: 50 }, (_, i) => i),
       );
       expect(seen.every((m) => m.node === 'A')).toBe(true);
       expect(seen.filter((m) => m.env.event === 'run.started')).toHaveLength(25);
-    });
-
-    it('publishes one message per event in order when pub has no pipeline()', async () => {
-      const hub = new FakeHub();
-      const seen = hubCapture(hub);
-      const relayPub = new FakeRedis(hub);
-      const plainPub = {
-        publish: (channel: string, message: string) => relayPub.publish(channel, message),
-        subscribe: () => {},
-        on: () => {},
-        removeListener: () => {},
-        unsubscribe: () => {},
-      };
-      teardowns.push(
-        createDiagnosticsRedisRelay({
-          pub: plainPub,
-          sub: new FakeRedis(hub),
-          libs: ['resilience'],
-          nodeId: 'A',
-        }),
-      );
-
-      emit('resilience', 'circuit-opened', { n: 1 });
-      emit('resilience', 'circuit-closed', { n: 2 });
-      emit('resilience', 'circuit-opened', { n: 3 });
-      expect(relayPub.publishCount).toBe(0);
-      await nextTurn();
-
-      expect(relayPub.publishCount).toBe(3);
-      expect(seen.map((m) => (m.env.payload as { n: number }).n)).toEqual([1, 2, 3]);
     });
 
     it('flushes queued events synchronously on teardown', () => {
@@ -338,13 +322,63 @@ describe('createDiagnosticsRedisRelay', () => {
       expect(seen.map((m) => (m.env.payload as { n: number }).n)).toEqual([1, 3]);
     });
 
+    it('splits a burst past about 1 MB into several messages, still in order', async () => {
+      const hub = new FakeHub();
+      const seen = hubCapture(hub);
+      const relayPub = new FakeRedis(hub);
+      const sub = new FakeRedis(hub);
+      teardowns.push(createDiagnosticsRedisRelay({ pub: relayPub, sub, libs: ['big'] }));
+
+      for (let i = 0; i < 5; i++) emit('big', 'blob', { i, text: 'x'.repeat(400_000) });
+      await nextTurn();
+
+      expect(relayPub.publishCount).toBe(3);
+      expect(seen.map((m) => (m.env.payload as { i: number }).i)).toEqual([0, 1, 2, 3, 4]);
+    });
+
+    it('drops an event that serializes to nothing without corrupting its batch', async () => {
+      const hub = new FakeHub();
+      const seen = hubCapture(hub);
+      teardowns.push(
+        createDiagnosticsRedisRelay({
+          pub: new FakeRedis(hub),
+          sub: new FakeRedis(hub),
+          libs: ['raw'],
+        }),
+      );
+      getChannel('raw', 'x').publish({ lib: 'raw', event: 'x', toJSON: () => undefined });
+      emit('raw', 'x', 2);
+      await nextTurn();
+      expect(seen.map((m) => m.env.payload)).toEqual([2]);
+    });
+
+    it('swallows a rejected publish', async () => {
+      const hub = new FakeHub();
+      const rejecting = {
+        publish: () => Promise.reject(new Error('down')),
+        subscribe: () => {},
+        on: () => {},
+        removeListener: () => {},
+        unsubscribe: () => {},
+      };
+      const sub = new FakeRedis(hub);
+      teardowns.push(createDiagnosticsRedisRelay({ pub: rejecting, sub, libs: ['raw'] }));
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        emit('raw', 'x', 1);
+        await nextTurn();
+        await nextTurn();
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    });
+
     it('swallows a throwing publisher', async () => {
       const hub = new FakeHub();
       const throwing = new FakeRedis(hub);
       throwing.publish = () => {
-        throw new Error('down');
-      };
-      throwing.pipeline = () => {
         throw new Error('down');
       };
       teardowns.push(

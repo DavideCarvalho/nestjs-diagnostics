@@ -107,9 +107,9 @@ teardown();
 Re-exported unchanged from `@dudousxd/nestjs-diagnostics-redis`, so the old
 import path keeps working. Forwarding is batched off the emitter's call stack: `emit()` only queues the
 event, and the queue is serialized and published once per event loop turn in emit
-order (one Redis message per event, unchanged wire format, `id` kept) — via a single
-pipeline when the turn queued more than one event and `pub` supports
-`pipeline()`, otherwise one `publish` per message.
+order as one Redis message, `{ node, envs }` (each envelope's `id` kept), split past about
+1 MB. Versions before batching send `{ node, env }`: new relays receive both, old relays
+ignore `envs`, so upgrade receiving processes before publishing ones.
 
 Source: `packages/core/src/redis-relay.ts` (`createDiagnosticsRedisRelay` `forward`/`flush`).
 

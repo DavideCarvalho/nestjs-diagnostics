@@ -232,7 +232,10 @@ describe('transports.redis()', () => {
     const seen: Array<{ node: string; env: DiagnosticEvent }> = [];
     const spy = new FakeRedis(hub);
     spy.subscribe(RELAY);
-    spy.on('message', (_ch, raw) => seen.push(JSON.parse(raw)));
+    spy.on('message', (_ch, raw) => {
+      const { node, envs } = JSON.parse(raw);
+      for (const env of envs) seen.push({ node, env });
+    });
     return seen;
   }
 

@@ -46,7 +46,6 @@ export {
   createDiagnosticsRedisRelay,
   type DiagnosticsRedisRelayOptions,
   type RedisLike,
-  type RedisPipelineLike,
 } from './redis-relay.js';
 export {
   onChannelRegistered,

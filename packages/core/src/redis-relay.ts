@@ -7,18 +7,10 @@ import type { DiagnosticEvent } from './types.js';
 /** The minimal Redis pub/sub surface the relay uses. An ioredis instance satisfies it structurally. */
 export interface RedisLike {
   publish(channel: string, message: string): unknown;
-  /** When present, a tick's forwarded events go out as one pipeline instead of one round trip each. */
-  pipeline?(): RedisPipelineLike;
   subscribe(channel: string, callback?: (err: Error | null, count: number) => void): unknown;
   on(event: 'message', listener: (channel: string, message: string) => void): unknown;
   removeListener(event: 'message', listener: (channel: string, message: string) => void): unknown;
   unsubscribe(channel: string): unknown;
-}
-
-/** The slice of an ioredis pipeline the relay uses to batch publishes. */
-export interface RedisPipelineLike {
-  publish(channel: string, message: string): unknown;
-  exec(): unknown;
 }
 
 export interface ChannelRef {
@@ -53,6 +45,12 @@ export interface DiagnosticsRedisRelayOptions {
 
 const DEFAULT_REDIS_CHANNEL = 'aviary:diagnostics:relay';
 
+/**
+ * A batch is split past this many characters of envelopes. Redis disconnects a pub/sub client
+ * whose output buffer passes 32 MB by default, so a burst must not become one huge message.
+ */
+const MAX_MESSAGE_CHARS = 1024 * 1024;
+
 /** Strip the `aviary:` prefix and split on the FIRST colon — the event segment may contain dots
  *  (e.g. `durable:run.failed`), but the lib/event boundary is the first colon after the prefix. */
 function parseChannelName(name: string): ChannelRef | null {
@@ -73,8 +71,9 @@ function parseChannelName(name: string): ChannelRef | null {
  * close the `pub`/`sub` connections — the caller owns them.
  *
  * Forwarding happens off the emitter's call stack: selected events are queued and, once per event
- * loop turn, serialized and published in emit order (one Redis message per event, sent as a single
- * pipeline when `pub` supports it).
+ * loop turn, serialized and published in emit order as ONE Redis message, `{ node, envs }`, split
+ * past about 1 MB. A relay also receives the `{ node, env }` messages of versions before batching;
+ * those versions ignore `{ node, envs }`, so upgrade receivers before publishers.
  *
  * @returns a teardown that publishes any queued events, then removes all local subscriptions and
  *   the Redis message handler.
@@ -100,11 +99,16 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
   const pending: object[] = [];
   let scheduled: ReturnType<typeof setImmediate> | null = null;
 
-  const publishOne = (message: string): void => {
+  // `node` comes first, so a relay recognizes its own echo by this prefix without parsing it.
+  const echoPrefix = `{"node":${JSON.stringify(nodeId)},`;
+
+  const publishBatch = (batch: string[]): void => {
     try {
-      pub.publish(redisChannel, message);
+      const sent = pub.publish(redisChannel, `${echoPrefix}"envs":[${batch.join(',')}]}`);
+      // ioredis rejects when the connection is down: that must not become an unhandled rejection.
+      if (sent instanceof Promise) sent.catch(() => {});
     } catch {
-      // a failing publish drops only its own event
+      // a failing publish drops only its own batch
     }
   };
 
@@ -113,26 +117,25 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
       clearImmediate(scheduled);
       scheduled = null;
     }
-    if (pending.length === 0) return;
-    const messages: string[] = [];
+    let batch: string[] = [];
+    let size = 0;
     for (const env of pending.splice(0)) {
+      let json: string | undefined;
       try {
-        messages.push(JSON.stringify({ node: nodeId, env }));
+        json = JSON.stringify(env);
       } catch {
         // an unserializable event is dropped without affecting the rest of the batch
       }
-    }
-    if (messages.length > 1 && typeof pub.pipeline === 'function') {
-      try {
-        const pipeline = pub.pipeline();
-        for (const message of messages) pipeline.publish(redisChannel, message);
-        pipeline.exec();
-      } catch {
-        // never throw out of the flush
+      if (json === undefined) continue;
+      if (batch.length > 0 && size + json.length > MAX_MESSAGE_CHARS) {
+        publishBatch(batch);
+        batch = [];
+        size = 0;
       }
-      return;
+      batch.push(json);
+      size += json.length;
     }
-    for (const message of messages) publishOne(message);
+    if (batch.length > 0) publishBatch(batch);
   };
 
   const forward = (msg: unknown): void => {
@@ -175,20 +178,7 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
       })
     : null;
 
-  // Redis sends every message back to the process that published it. `flush` writes `node`
-  // first, so an echo is recognized by its prefix, before paying to parse the whole envelope.
-  const echoPrefix = `{"node":${JSON.stringify(nodeId)},`;
-
-  const onMessage = (channel: string, raw: string): void => {
-    if (channel !== redisChannel || raw.startsWith(echoPrefix)) return;
-    let parsed: { node?: unknown; env?: DiagnosticEvent };
-    try {
-      parsed = JSON.parse(raw) as { node?: unknown; env?: DiagnosticEvent };
-    } catch {
-      return; // ignore malformed
-    }
-    if (parsed.node === nodeId) return; // our own echo
-    const env = parsed.env;
+  const reEmit = (env: DiagnosticEvent | null | undefined): void => {
     if (!env || typeof env.lib !== 'string' || typeof env.event !== 'string') return;
     reEmitting.add(env);
     try {
@@ -197,6 +187,22 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
       // a local subscriber threw — never propagate into the message handler
     } finally {
       reEmitting.delete(env);
+    }
+  };
+
+  const onMessage = (channel: string, raw: string): void => {
+    if (channel !== redisChannel || raw.startsWith(echoPrefix)) return;
+    let parsed: { node?: unknown; env?: DiagnosticEvent; envs?: unknown } | null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return; // ignore malformed
+    }
+    if (parsed === null || parsed.node === nodeId) return; // our own echo
+    if (Array.isArray(parsed.envs)) {
+      for (const env of parsed.envs) reEmit(env);
+    } else {
+      reEmit(parsed.env);
     }
   };
 

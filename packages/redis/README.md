@@ -62,11 +62,10 @@ teardown();
 
 ## How it works
 
-- **Forwarder:** subscribes to the selected local channels; each event is published to Redis as
-  `{ node, env }` (the diagnostics envelope). `emit()` only queues the event: the queue is
-  serialized and published once per event loop turn (`setImmediate`), in emit order, as a single
-  pipeline when `pub` has `pipeline()` (ioredis does) and one `publish` per event otherwise. Still
-  one Redis message per event. The teardown publishes anything still queued before unsubscribing.
+- **Forwarder:** subscribes to the selected local channels. `emit()` only queues the event: the
+  queue is serialized and published once per event loop turn (`setImmediate`), in emit order, as one
+  Redis message `{ node, envs }` holding the diagnostics envelopes (split past about 1 MB). Versions
+  before batching ignore this message, so upgrade the receiving processes first. The teardown publishes anything still queued before unsubscribing.
 - **Receiver:** subscribes to the Redis channel; each message from a *different* node is re-emitted
   locally via the diagnostics bus, so all local subscribers fire.
 - **Loop-safe:** the receiver skips its own echoes (`node === nodeId`) and a re-emit guard stops a
