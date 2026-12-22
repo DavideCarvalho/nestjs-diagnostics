@@ -182,6 +182,8 @@ export class DiagnosticWatcher implements Watcher {
    * through here (see the class doc).
    */
   private subscribe(ctx: WatcherContext, name: string): void {
+    // An excluded event is never recorded: leaving its channels alone keeps emitting it free.
+    if (this.excluded.has(name.slice(CHANNEL_PREFIX.length + 1))) return;
     this.subscribePoint(ctx, name);
     this.subscribeSpans(ctx, name);
   }

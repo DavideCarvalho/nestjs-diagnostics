@@ -175,8 +175,12 @@ export function createDiagnosticsRedisRelay(options: DiagnosticsRedisRelayOption
       })
     : null;
 
+  // Redis sends every message back to the process that published it. `flush` writes `node`
+  // first, so an echo is recognized by its prefix, before paying to parse the whole envelope.
+  const echoPrefix = `{"node":${JSON.stringify(nodeId)},`;
+
   const onMessage = (channel: string, raw: string): void => {
-    if (channel !== redisChannel) return;
+    if (channel !== redisChannel || raw.startsWith(echoPrefix)) return;
     let parsed: { node?: unknown; env?: DiagnosticEvent };
     try {
       parsed = JSON.parse(raw) as { node?: unknown; env?: DiagnosticEvent };

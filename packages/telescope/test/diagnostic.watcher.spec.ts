@@ -226,6 +226,19 @@ describe('DiagnosticWatcher', () => {
     expect(recorded[0]?.familyHash).toBe('media:upload.complete');
   });
 
+  it('leaves an excluded event unsubscribed, so emitting it stays free', async () => {
+    getChannel('media', 'upload.progress');
+    const watcher = new DiagnosticWatcher({ exclude: ['media:upload.progress', 'media:late'] });
+    await collectWatcherEntries(watcher);
+    cleanup = () => watcher.cleanup();
+
+    emit('media', 'late', {});
+    emit('media', 'upload.done', {});
+    expect(getChannel('media', 'upload.progress').hasSubscribers).toBe(false);
+    expect(getChannel('media', 'late').hasSubscribers).toBe(false);
+    expect(getChannel('media', 'upload.done').hasSubscribers).toBe(true);
+  });
+
   it('records everything when no exclude set is configured', async () => {
     const watcher = new DiagnosticWatcher();
     const { recorded } = await collectWatcherEntries(watcher);
