@@ -92,7 +92,7 @@
     "@nestjs/testing": "12.7.3",
     "@nestjs/workflows": "1.0.0",
     "@types/node": "26.6.12",
-    "bullmq": "6.7.16",
+    "bullmq": "6.9.0",
     "ioredis": "6.2.0",
     "reflect-metadata": "0.2.2",
     "typescript": "7.1.2",
