@@ -1,6 +1,6 @@
 ---
 name: trace-spans
-description: Emit span-like start/end/asyncStart/asyncEnd/error events with trace(lib, event, fn, payload, opts) and tracingChannel(lib, event) from @dudousxd/nestjs-diagnostics. Wraps sync or async operations over aviary:<lib>:<event>:<phase> sub-channels, producing SpanEvent envelopes with spanId, durationMs, result and error so observers reconstruct real spans. Zero overhead when no span sub-channel has subscribers; never throws; SPAN_SCHEMA_VERSION, traceChannelNames.
+description: Emit span-like start/end/asyncStart/asyncEnd/error events with trace(lib, event, fn, payload, opts) and tracingChannel(lib, event) from @dudousxd/nestjs-diagnostics. Wraps sync or async operations over aviary:<lib>:<event>:<phase> sub-channels, producing SpanEvent envelopes with spanId, durationMs, result and error so observers reconstruct real spans; each phase is published only when its own sub-channel has a subscriber. Zero overhead when no span sub-channel has subscribers; never throws; SPAN_SCHEMA_VERSION, traceChannelNames.
 license: MIT
 metadata:
   type: core
@@ -12,10 +12,11 @@ metadata:
 # Trace operations as spans
 
 `emit` publishes a single POINT event. `trace` wraps an operation and publishes
-span-like **start / end / asyncStart / asyncEnd / error** events with timing, so
-observers can reconstruct real start↔end↔error pairs (durable steps, authz
-decisions, cache fetches). It mirrors Node's `diagnostics_channel.tracingChannel`
-sub-channels but stays inside the `aviary:` convention.
+span-like **start / end / asyncStart / asyncEnd / error** events with timing
+(only for phases whose sub-channel has a subscriber), so observers can
+reconstruct real start↔end↔error pairs (durable steps, authz decisions, cache
+fetches). It mirrors Node's `diagnostics_channel.tracingChannel` sub-channels
+but stays inside the `aviary:` convention.
 
 ## Setup
 
@@ -53,6 +54,8 @@ Source: `packages/core/src/trace.ts`, `packages/core/src/types.ts` (`SpanEvent`,
 
 ### 1. The span lifecycle
 
+Each phase below is published only if its sub-channel has a subscriber.
+
 - **Sync `fn`** → `start` (carries `payload`), then on return `end` (carries
   `result` + `durationMs`); on throw `error` (carries `error` + `durationMs`).
   The return value / throw is propagated to the caller unchanged.
@@ -60,9 +63,11 @@ Source: `packages/core/src/trace.ts`, `packages/core/src/types.ts` (`SpanEvent`,
   sync portion, `asyncStart`, and finally `asyncEnd` (with `result` + `durationMs`)
   on fulfilment or `error` on rejection. The promise is returned to the caller.
 
-Every phase event of one `trace` call shares a `spanId`, so observers pair them
-without relying on subscription order. `durationMs` is measured with
-`performance.now()`.
+Each phase is gated independently: `trace` checks that phase's
+`channel.hasSubscribers` at publication time and skips building or publishing an
+envelope when nobody is listening on it. Every published phase of one `trace`
+call shares a `spanId`, so observers pair them without relying on subscription
+order. `durationMs` is measured with `performance.now()`.
 
 Source: `packages/core/src/trace.ts` (`trace`, `publishPhase`).
 
@@ -72,12 +77,19 @@ When NO span sub-channel has a subscriber, `trace` calls `fn()` and returns its
 value directly — no `spanId`, no envelope, no timing. The hot path is just five
 `hasSubscribers` reads (`anySubscribed`).
 
+When at least one phase is watched, `spanId`, `traceId`, and the start timestamp
+are resolved once, then each phase checks its own `hasSubscribers` before
+allocating an envelope (and before reading the clock for `durationMs` on timed
+phases), so an unobserved phase does no per-phase work. A phase subscribed while
+`fn` runs is still published when that phase occurs.
+
 ```ts
 // In prod with no observer: equivalent to `return this.run(req)`.
 const decision = trace('authz', 'decision', () => this.run(req), { subject });
 ```
 
-Source: `packages/core/src/trace.ts` (`anySubscribed`, the early `return fn()`).
+Source: `packages/core/src/trace.ts` (`anySubscribed`, the early `return fn()`,
+the per-phase `hasSubscribers` checks in `trace` and `publishPhase`).
 
 ### 3. tracingChannel for a hot, fixed call site
 
