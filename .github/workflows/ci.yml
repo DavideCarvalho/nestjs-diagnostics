@@ -31,7 +31,7 @@ jobs:
         node: [24.22.2, 26.13.0]
     services:
       redis:
-        image: redis:7-alpine
+        image: redis:8-alpine
         ports:
           - 6379:6379
         options: >-
