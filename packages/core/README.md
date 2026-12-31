@@ -131,11 +131,11 @@ removed.
 
 | Lib | Constant | Channels |
 | --- | --- | --- |
-| `@nestjs/resilience` 0.0.3 | `NESTJS_RESILIENCE_CHANNELS` | 9 |
-| `@nestjs/workflows` 0.0.5 | `NESTJS_WORKFLOWS_CHANNELS` | 19 |
-| `@nestjs/authentication` 1.0.0 | `NESTJS_AUTHENTICATION_CHANNELS` | 15 |
+| `@nestjs/resilience` 1.0.0 | `NESTJS_RESILIENCE_CHANNELS` | 9 |
+| `@nestjs/workflows` 1.0.1 | `NESTJS_WORKFLOWS_CHANNELS` | 19 |
+| `@nestjs/authentication` 1.1.0 | `NESTJS_AUTHENTICATION_CHANNELS` | 16 |
 | `@nestjs/authorization` 1.0.0 | `NESTJS_AUTHORIZATION_CHANNELS` | 1 (`denied`) |
-| `@nestjs/mail` 0.0.2 | `NESTJS_MAIL_CHANNELS` | 2 (`sent`, `failed`) |
+| `@nestjs/mail` 1.0.1 | `NESTJS_MAIL_CHANNELS` | 2 (`sent`, `failed`) |
 
 These channels are not added to the `aviary:*` registry
 (`registeredChannels`/`onChannelRegistered`). Their lists are fixed, so subscribe
