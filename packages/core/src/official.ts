@@ -68,7 +68,7 @@ export const NESTJS_WORKFLOWS_CHANNELS = channelsOf('workflows', [
   'schedule-skipped',
 ]);
 
-/** `@nestjs/authentication`: `channelFor(event.type)` over the 15 `AuthenticationEvent` types. */
+/** `@nestjs/authentication`: `channelFor(event.type)` over the 16 `AuthenticationEvent` types. */
 export const NESTJS_AUTHENTICATION_CHANNELS = channelsOf('authentication', [
   'sign-in',
   'sign-out',
@@ -80,6 +80,7 @@ export const NESTJS_AUTHENTICATION_CHANNELS = channelsOf('authentication', [
   'refresh-token-reused',
   'password-reset-requested',
   'password-reset',
+  'password-reset-refused',
   'email-verified',
   'magic-link-refused',
   'session-touch-failed',
@@ -105,10 +106,10 @@ export const OFFICIAL_CHANNELS = Object.freeze({
 /** The official package version each list above was verified against. */
 export const OFFICIAL_PACKAGE_VERSIONS = Object.freeze({
   resilience: '1.0.0',
-  workflows: '1.0.0',
-  authentication: '1.0.0',
+  workflows: '1.0.1',
+  authentication: '1.1.0',
   authorization: '1.0.0',
-  mail: '1.0.0',
+  mail: '1.0.1',
 } satisfies Record<OfficialLib, string>);
 
 /** A first-party lib whose channels are listed here. */
