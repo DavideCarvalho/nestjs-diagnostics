@@ -1,5 +1,11 @@
 # @dudousxd/nestjs-diagnostics
 
+## 1.0.2
+
+### Patch Changes
+
+- [#134](https://github.com/DavideCarvalho/nestjs-diagnostics/pull/134) [`f54c2ae`](https://github.com/DavideCarvalho/nestjs-diagnostics/commit/f54c2aecd5a29938132a28063b163863fc8fc869) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Track `@nestjs/authentication` 1.1, which adds the `password-reset-refused` channel: `subscribeOfficial("authentication", "all", …)` now receives it. The `@nestjs/workflows` and `@nestjs/mail` lists are verified against 1.0.1.
+
 ## 1.0.1
 
 ### Patch Changes
