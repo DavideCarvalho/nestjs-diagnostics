@@ -87,7 +87,7 @@
     "@nestjs/authorization": "1.0.0",
     "@nestjs/common": "12.7.6",
     "@nestjs/core": "12.7.6",
-    "@nestjs/mail": "1.0.0",
+    "@nestjs/mail": "1.0.1",
     "@nestjs/resilience": "1.0.0",
     "@nestjs/testing": "12.7.6",
     "@nestjs/workflows": "1.0.0",
